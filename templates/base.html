@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Библиографические описания{% endblock %} | БИО</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="{{ url_for('index') }}" class="logo">
+                <i data-lucide="book-open" class="logo-icon"></i>
+                <span class="logo-text">БИО</span>
+            </a>
+            <nav class="nav">
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Главная</a>
+                <a href="{{ url_for('journal') }}" class="nav-link {% if request.endpoint == 'journal' %}active{% endif %}">Журнал</a>
+                {% if g.user %}
+                <a href="{{ url_for('new_record') }}" class="nav-link {% if request.endpoint == 'new_record' %}active{% endif %}">
+                    <i data-lucide="plus" class="nav-icon"></i>
+                    Добавить
+                </a>
+                {% endif %}
+                <a href="{{ url_for('print_cards') }}" class="nav-link {% if request.endpoint == 'print_cards' %}active{% endif %}">Печать</a>
+            </nav>
+            <div class="header-right">
+                <form action="{{ url_for('search') }}" method="get" class="search-form">
+                    <input type="text" name="q" placeholder="Поиск..." class="search-input" value="{{ request.args.get('q', '') }}">
+                    <button type="submit" class="search-btn">
+                        <i data-lucide="search"></i>
+                    </button>
+                </form>
+                {% if g.user %}
+                <div class="user-menu">
+                    <button class="user-menu-btn" onclick="toggleUserMenu()">
+                        <div class="user-avatar">
+                            {{ (g.user.full_name or g.user.username)[0]|upper }}
+                        </div>
+                        <span class="user-name">{{ g.user.full_name or g.user.username }}</span>
+                        <i data-lucide="chevron-down" class="dropdown-arrow"></i>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="{{ url_for('profile') }}" class="dropdown-item">
+                            <i data-lucide="user"></i>
+                            Мой профиль
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('logout') }}" class="dropdown-item dropdown-item-danger">
+                            <i data-lucide="log-out"></i>
+                            Выйти
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="auth-buttons">
+                    <a href="{{ url_for('login') }}" class="btn btn-ghost">Войти</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary">Регистрация</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} fade-in">
+                            {% if category == 'success' %}
+                                <i data-lucide="check-circle" class="alert-icon"></i>
+                            {% elif category == 'danger' %}
+                                <i data-lucide="x-circle" class="alert-icon"></i>
+                            {% elif category == 'warning' %}
+                                <i data-lucide="alert-triangle" class="alert-icon"></i>
+                            {% else %}
+                                <i data-lucide="info" class="alert-icon"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button class="alert-close" onclick="this.parentElement.remove()">
+                                <i data-lucide="x"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <p>Информационная подсистема «Библиографические описания»</p>
+                <p class="footer-gost">Соответствует ГОСТ 7.1-2003</p>
+            </div>
+            <div class="footer-links">
+                <a href="{{ url_for('export') }}">Экспорт данных</a>
+                <a href="{{ url_for('print_cards') }}">Печать карточек</a>
+                {% if g.user %}
+                <a href="{{ url_for('profile') }}">Мой профиль</a>
+                {% endif %}
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

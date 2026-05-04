@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Печать библиографических карточек</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Source Sans 3', sans-serif;
+            font-size: 11pt;
+            line-height: 1.3;
+            color: #000;
+            background: #fff;
+        }
+        
+        .print-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ccc;
+        }
+        
+        .print-header h1 {
+            font-size: 14pt;
+            font-weight: 600;
+        }
+        
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-start;
+        }
+        
+        .biblio-card {
+            width: 105mm;
+            height: 148mm;
+            padding: 8mm;
+            border: 1px solid #000;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            font-size: 10pt;
+        }
+        
+        .card-content {
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .card-authors {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .card-title {
+            margin-bottom: 6px;
+        }
+        
+        .card-source {
+            font-style: italic;
+            margin-bottom: 6px;
+        }
+        
+        .card-details {
+            margin-bottom: 4px;
+        }
+        
+        .card-doi {
+            font-size: 9pt;
+            color: #333;
+        }
+        
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #ccc;
+            font-size: 8pt;
+            color: #666;
+        }
+        
+        .no-print {
+            display: none;
+        }
+        
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            
+            body {
+                background: #fff;
+            }
+            
+            .biblio-card {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-header no-print">
+        <h1>Библиографические карточки</h1>
+        <p>Всего карточек: {{ publications|length }}</p>
+        <button onclick="window.print()" class="no-print" style="margin-top:10px;padding:8px 16px;background:#1e3a5f;color:#fff;border:none;border-radius:4px;cursor:pointer;">
+            Распечатать
+        </button>
+        <button onclick="window.close()" class="no-print" style="margin-top:10px;margin-left:10px;padding:8px 16px;background:#6c757d;color:#fff;border:none;border-radius:4px;cursor:pointer;">
+            Закрыть
+        </button>
+    </div>
+
+    <div class="cards-container">
+        {% for pub in publications %}
+        <div class="biblio-card">
+            <div class="card-content">
+                {% if pub.authors %}
+                <p class="card-authors">
+                    {% for author in pub.authors %}
+                    {{ author.get_short_name() }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+                {% elif pub.collective_author %}
+                <p class="card-authors">{{ pub.collective_author }}</p>
+                {% endif %}
+                
+                {% if pub.title_article %}
+                <p class="card-title">{{ pub.title_article }}</p>
+                {% if pub.title %}
+                <p class="card-source">// {{ pub.title }}</p>
+                {% endif %}
+                {% else %}
+                <p class="card-title">{{ pub.title }}</p>
+                {% endif %}
+                
+                {% if pub.doc_type == 'article' %}
+                <p class="card-details">
+                    {% if pub.source_title %}{{ pub.source_title }}{% endif %}
+                    {% if pub.volume %}. — Т. {{ pub.volume }}{% endif %}
+                    {% if pub.issue %}. — Вып. {{ pub.issue }}{% endif %}
+                    {% if pub.number %}. — № {{ pub.number }}{% endif %}
+                    {% if pub.pub_year %}. — {{ pub.pub_year }}{% endif %}
+                    {% if pub.pages_range %}. — С. {{ pub.pages_range }}{% endif %}
+                </p>
+                {% else %}
+                <p class="card-details">
+                    {% if pub.pub_place %}{{ pub.pub_place }}{% endif %}
+                    {% if pub.publisher %}{% if pub.pub_place %} : {% endif %}{{ pub.publisher }}{% endif %}
+                    {% if pub.pub_year %}. — {{ pub.pub_year }}{% endif %}
+                    {% if pub.pages_total %}. — {{ pub.pages_total }} с.{% endif %}
+                </p>
+                {% endif %}
+                
+                {% if pub.doi %}
+                <p class="card-doi">DOI: {{ pub.doi }}</p>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <span>#{{ pub.id }}</span>
+                <span>{{ pub.get_doc_type_display() }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

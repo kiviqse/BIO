@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Запись #{{ publication.id }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div class="breadcrumb">
+            <a href="{{ url_for('journal') }}">Журнал</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Запись #{{ publication.id }}</span>
+        </div>
+        <div class="page-actions">
+            <a href="{{ url_for('edit_record', id=publication.id) }}" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                Редактировать
+            </a>
+            <form action="{{ url_for('delete_record', id=publication.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Удалить эту запись?')">
+                <button type="submit" class="btn btn-danger">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Удалить
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="record-view">
+        <div class="record-main">
+            <div class="record-bibliography">
+                <h2 class="bibliography-title">Библиографическое описание</h2>
+                <div class="bibliography-text">
+                    {{ publication.get_bibliography_gost() }}
+                </div>
+                <div class="bibliography-actions">
+                    <button onclick="copyBibliography()" class="btn btn-ghost">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Копировать
+                    </button>
+                    <a href="{{ url_for('print_cards') }}?ids={{ publication.id }}" class="btn btn-ghost">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        Печать карточки
+                    </a>
+                </div>
+            </div>
+
+            {% if publication.annotation %}
+            <div class="record-annotation">
+                <h3 class="section-label">Аннотация</h3>
+                <p class="annotation-text">{{ publication.annotation }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <aside class="record-meta">
+            <div class="meta-section">
+                <h3 class="meta-title">Основные сведения</h3>
+                <dl class="meta-list">
+                    <dt>ID</dt>
+                    <dd class="mono">#{{ publication.id }}</dd>
+                    
+                    <dt>Тип документа</dt>
+                    <dd><span class="badge badge-{{ publication.doc_type }}">{{ publication.get_doc_type_display() }}</span></dd>
+                    
+                    <dt>Вид издания</dt>
+                    <dd>{{ publication.get_doc_kind_display() or '—' }}</dd>
+                    
+                    <dt>Год</dt>
+                    <dd>{{ publication.pub_year or '—' }}</dd>
+                    
+                    <dt>Язык</dt>
+                    <dd>{{ publication.language|upper if publication.language else '—' }}</dd>
+                </dl>
+            </div>
+
+            <div class="meta-section">
+                <h3 class="meta-title">Авторы</h3>
+                {% if publication.authors %}
+                <ul class="authors-list">
+                    {% for author in publication.authors %}
+                    <li class="author-item">
+                        <span class="author-name">{{ author.get_full_name() }}</span>
+                        {% if author.organization %}
+                        <span class="author-org">{{ author.organization }}</span>
+                        {% endif %}
+                        {% if author.orcid %}
+                        <span class="author-orcid mono">{{ author.orcid }}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% elif publication.collective_author %}
+                <p class="collective-author">{{ publication.collective_author }}</p>
+                {% else %}
+                <p class="no-data">Без автора</p>
+                {% endif %}
+            </div>
+
+            <div class="meta-section">
+                <h3 class="meta-title">Выходные данные</h3>
+                <dl class="meta-list">
+                    {% if publication.pub_place %}
+                    <dt>Место</dt>
+                    <dd>{{ publication.pub_place }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.publisher %}
+                    <dt>Издательство</dt>
+                    <dd>{{ publication.publisher }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.volume %}
+                    <dt>Том</dt>
+                    <dd>{{ publication.volume }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.issue %}
+                    <dt>Выпуск</dt>
+                    <dd>{{ publication.issue }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.number %}
+                    <dt>Номер</dt>
+                    <dd>{{ publication.number }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.pages_total or publication.pages_range %}
+                    <dt>Страниц</dt>
+                    <dd>{{ publication.pages_total }}{% if publication.pages_range %}, с. {{ publication.pages_range }}{% endif %}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+
+            <div class="meta-section">
+                <h3 class="meta-title">Идентификаторы</h3>
+                <dl class="meta-list">
+                    {% if publication.doi %}
+                    <dt>DOI</dt>
+                    <dd class="mono">{{ publication.doi }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.isbn %}
+                    <dt>ISBN</dt>
+                    <dd class="mono">{{ publication.isbn }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.issn %}
+                    <dt>ISSN</dt>
+                    <dd class="mono">{{ publication.issn }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.udc %}
+                    <dt>УДК</dt>
+                    <dd class="mono">{{ publication.udc }}</dd>
+                    {% endif %}
+                    
+                    {% if publication.bbk %}
+                    <dt>ББК</dt>
+                    <dd class="mono">{{ publication.bbk }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+
+            {% if publication.keywords %}
+            <div class="meta-section">
+                <h3 class="meta-title">Ключевые слова</h3>
+                <div class="keywords">
+                    {% for kw in publication.keywords.split(',') %}
+                    <span class="keyword">{{ kw.strip() }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="meta-section meta-dates">
+                <dl class="meta-list">
+                    <dt>Создано</dt>
+                    <dd>{{ publication.created_at.strftime('%d.%m.%Y %H:%M') }}</dd>
+                    
+                    <dt>Обновлено</dt>
+                    <dd>{{ publication.updated_at.strftime('%d.%m.%Y %H:%M') }}</dd>
+                </dl>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyBibliography() {
+    const text = document.querySelector('.bibliography-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target.closest('button');
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Скопировано!';
+        setTimeout(() => btn.innerHTML = originalHTML, 2000);
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="container">
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Библиографические описания</h1>
+            <p class="hero-subtitle">Информационная подсистема для учёта научных трудов сотрудников</p>
+            <div class="hero-actions">
+                <a href="{{ url_for('new_record') }}" class="btn btn-primary btn-lg">
+                    <i data-lucide="plus"></i>
+                    Добавить запись
+                </a>
+                <a href="{{ url_for('journal') }}" class="btn btn-secondary btn-lg">
+                    <i data-lucide="files"></i>
+                    Журнал записей
+                </a>
+            </div>
+        </div>
+        <div class="hero-decoration">
+            <div class="decoration-circle"></div>
+            <div class="decoration-circle"></div>
+            <div class="decoration-circle"></div>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <i data-lucide="library" class="stat-icon"></i>
+            <div class="stat-value">{{ total_count }}</div>
+            <div class="stat-label">Всего записей</div>
+        </div>
+        <div class="stat-card highlight">
+            <i data-lucide="calendar" class="stat-icon"></i>
+            <div class="stat-value">{{ year_count }}</div>
+            <div class="stat-label">За {{ year }} год</div>
+        </div>
+        <div class="stat-card">
+            <i data-lucide="folder-open" class="stat-icon"></i>
+            <div class="stat-value">{{ doc_type_counts|length }}</div>
+            <div class="stat-label">Типов документов</div>
+        </div>
+    </section>
+
+    <div class="dashboard-grid">
+        <section class="card chart-section">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i data-lucide="bar-chart-3"></i>
+                    Публикации по годам
+                </h2>
+            </div>
+            <div class="card-body">
+                {% if years_data %}
+                <div class="chart">
+                    {% for year, count in years_data %}
+                    <div class="chart-bar-container">
+                        <div class="chart-bar" style="height: {% if years_data|length > 0 %}{{ (count / years_data|length) * 100 }}{% else %}0{% endif %}%"></div>
+                        <span class="chart-bar-label">{{ year }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state">Нет данных для отображения</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="card doc-types-section">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i data-lucide="file-text"></i>
+                    Типы документов
+                </h2>
+            </div>
+            <div class="card-body">
+                {% if doc_type_counts %}
+                <div class="doc-types-list">
+                    {% for doc_type, count in doc_type_counts %}
+                    <div class="doc-type-item">
+                        <span class="doc-type-name">{{ doc_type }}</span>
+                        <span class="doc-type-count">{{ count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state">Нет данных</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <section class="card recent-section">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i data-lucide="clock"></i>
+                Последние записи
+            </h2>
+            <a href="{{ url_for('journal') }}" class="btn btn-ghost">Все записи →</a>
+        </div>
+        <div class="card-body">
+            {% if recent_publications %}
+            <div class="recent-list">
+                {% for pub in recent_publications %}
+                <a href="{{ url_for('view_record', id=pub.id) }}" class="recent-item">
+                    <div class="recent-item-header">
+                        <span class="recent-item-type">{{ pub.get_doc_type_display() }}</span>
+                        <span class="recent-item-year">{{ pub.pub_year }}</span>
+                    </div>
+                    <h3 class="recent-item-title">{{ pub.title_article or pub.title }}</h3>
+                    <p class="recent-item-authors">{{ pub.get_authors_display() }}</p>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state-large">
+                <i data-lucide="file-plus"></i>
+                <h3>Записей пока нет</h3>
+                <p>Добавьте первую библиографическую запись</p>
+                <a href="{{ url_for('new_record') }}" class="btn btn-primary">Добавить запись</a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

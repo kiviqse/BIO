@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Результаты поиска{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Результаты поиска</h1>
+        <p class="search-query">Запрос: <strong>"{{ query }}"</strong></p>
+    </div>
+
+    {% if results %}
+    <div class="results-list">
+        {% for pub in results %}
+        <a href="{{ url_for('view_record', id=pub.id) }}" class="result-item">
+            <div class="result-header">
+                <span class="badge badge-{{ pub.doc_type }}">{{ pub.get_doc_type_display() }}</span>
+                <span class="result-year">{{ pub.pub_year }}</span>
+            </div>
+            <h3 class="result-title">{{ pub.title_article or pub.title }}</h3>
+            <p class="result-authors">{{ pub.get_authors_display() }}</p>
+            {% if pub.source_title %}
+            <p class="result-source">// {{ pub.source_title }}</p>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state-large">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <h3>Ничего не найдено</h3>
+        <p>Попробуйте изменить поисковый запрос</p>
+        <a href="{{ url_for('journal') }}" class="btn btn-secondary">Вернуться к журналу</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

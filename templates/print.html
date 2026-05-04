@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Печать карточек{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Печать библиографических карточек</h1>
+    </div>
+
+    <div class="print-layout">
+        <div class="print-sidebar no-print">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        Выбор записей
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="mini-form">
+                        <div class="form-group">
+                            <input type="text" name="search" class="form-input" placeholder="Поиск..." value="{{ request.args.get('search', '') }}">
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-block">Найти</button>
+                    </form>
+
+                    {% if all_publications %}
+                    <div class="record-selector">
+                        {% for pub in all_publications %}
+                        <label class="record-option">
+                            <input type="checkbox" name="record_ids" value="{{ pub.id }}" 
+                                   {% if pub.id|string in selected_ids %}checked{% endif %}
+                                   onchange="updateSelected()">
+                            <span class="record-option-title">{{ pub.title_article or pub.title }}</span>
+                            <span class="record-option-meta">{{ pub.pub_year }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="selected-info">
+                <span class="selected-count">Выбрано: <strong id="selectedCount">{{ selected_ids|length }}</strong></span>
+                <button onclick="window.print()" class="btn btn-primary btn-block">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    Печатать
+                </button>
+            </div>
+        </div>
+
+        <div class="print-preview">
+            <div class="preview-header">
+                <div>
+                    <h2>Предпросмотр карточек</h2>
+                    <p>Формат: 105×148 мм (А6) по ГОСТ 7.5-98</p>
+                </div>
+                {% if selected_ids %}
+                <button onclick="window.print()" class="btn btn-primary no-print">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    Печатать
+                </button>
+                {% endif %}
+            </div>
+            
+            {% if selected_ids %}
+            <div class="cards-grid" id="cardsGrid"></div>
+            {% else %}
+            <div class="cards-grid" id="cardsGrid">
+                <div class="empty-preview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="9" y1="21" x2="9" y2="9"></line>
+                    </svg>
+                    <p>Выберите записи из списка слева</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+@media print {
+    .no-print { display: none !important; }
+    .print-layout { display: block; }
+    .print-preview { width: 100%; }
+}
+</style>
+<script>
+async function fetchPublications(ids) {
+    const grid = document.getElementById('cardsGrid');
+    if (!grid) return;
+    
+    const url = `/api/records?ids=${ids}`;
+    try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const pubs = await res.json();
+        
+        let html = '';
+        if (pubs.length) {
+            pubs.forEach(p => {
+                const authors = p.authors || '';
+                const title = p.title_article || p.title || '';
+                const source = p.source || '';
+                const year = p.pub_year || '';
+                const docType = p.doc_type || '';
+                html += `<div class="biblio-card">
+                    <div class="card-content">
+                        <p class="card-authors">${authors}</p>
+                        <p class="card-title">${title}</p>
+                        ${source ? `<p class="card-source">// ${source}</p>` : ''}
+                        <p class="card-details">${year ? '— ' + year : ''}</p>
+                    </div>
+                    <div class="card-footer">
+                        <span class="card-id">#${p.id}</span>
+                        <span class="card-type">${docType}</span>
+                    </div>
+                </div>`;
+            });
+        } else {
+            html = `<div class="empty-preview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                    <line x1="9" y1="21" x2="9" y2="9"></line>
+                </svg>
+                <p>Нет карточек для выбранных записей</p>
+            </div>`;
+        }
+        grid.innerHTML = html;
+    } catch (e) {
+        console.warn('Failed to fetch previews', e);
+    }
+}
+
+function updateSelected() {
+    const checked = document.querySelectorAll('.record-option input:checked');
+    document.getElementById('selectedCount').textContent = checked.length;
+    
+    const ids = Array.from(checked).map(cb => cb.value).join(',');
+    const url = new URL(window.location.href);
+    if (ids) {
+        url.searchParams.set('ids', ids);
+    } else {
+        url.searchParams.delete('ids');
+    }
+    window.history.replaceState(null, '', url.toString());
+    
+    if (ids) {
+        fetchPublications(ids);
+    } else {
+        document.getElementById('cardsGrid').innerHTML = `<div class="empty-preview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+            <p>Выберите записи из списка слева</p>
+        </div>`;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const initialIds = {{ selected_ids|tojson }};
+    if (initialIds && initialIds.length) {
+        fetchPublications(initialIds.join(','));
+    }
+    document.querySelectorAll('.record-option input').forEach(cb => {
+        cb.addEventListener('change', updateSelected);
+    });
+});
+</script>
+{% endblock %}

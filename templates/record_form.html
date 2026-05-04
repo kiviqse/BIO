@@ -1,0 +1,492 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">
+{% endblock %}
+
+{% block title %}{% if publication %}Редактирование{% else %}Добавление{% endif %} записи{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div class="breadcrumb">
+            <a href="{{ url_for('journal') }}">Журнал</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>{% if publication %}Редактирование{% else %}Новая запись{% endif %}</span>
+        </div>
+        <h1 class="page-title">{% if publication %}Редактирование{% else %}Добавление{% endif %} библиографической записи</h1>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} fade-in">
+                    {{ message }}
+                    <button class="alert-close" onclick="this.parentElement.remove()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" class="record-form" id="recordForm" novalidate>
+        <div class="form-sections">
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">1</span>
+                        Общие сведения
+                    </h2>
+                </div>
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Тип документа <span class="required">*</span></label>
+                        <select name="doc_type" class="form-select" id="docTypeSelect" required>
+                            <option value="">Выберите тип</option>
+                            <option value="article" {% if publication and publication.doc_type == 'article' %}selected{% endif %}>Статья</option>
+                            <option value="book" {% if publication and publication.doc_type == 'book' %}selected{% endif %}>Книга</option>
+                            <option value="collection" {% if publication and publication.doc_type == 'collection' %}selected{% endif %}>Сборник</option>
+                            <option value="thesis" {% if publication and publication.doc_type == 'thesis' %}selected{% endif %}>Тезисы доклада</option>
+                            <option value="chapter" {% if publication and publication.doc_type == 'chapter' %}selected{% endif %}>Глава из книги</option>
+                            <option value="report" {% if publication and publication.doc_type == 'report' %}selected{% endif %}>Отчёт о НИР</option>
+                            <option value="preprint" {% if publication and publication.doc_type == 'preprint' %}selected{% endif %}>Препринт</option>
+                            <option value="translation" {% if publication and publication.doc_type == 'translation' %}selected{% endif %}>Перевод</option>
+                            <option value="dissertation" {% if publication and publication.doc_type == 'dissertation' %}selected{% endif %}>Диссертация</option>
+                            <option value="abstract" {% if publication and publication.doc_type == 'abstract' %}selected{% endif %}>Автореферат</option>
+                        </select>
+                        <span class="form-error" id="docTypeError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Вид издания</label>
+                        <select name="doc_kind" class="form-select">
+                            <option value="">Не указано</option>
+                            <option value="central" {% if publication and publication.doc_kind == 'central' %}selected{% endif %}>Центральная печать</option>
+                            <option value="local" {% if publication and publication.doc_kind == 'local' %}selected{% endif %}>Местная печать</option>
+                            <option value="international" {% if publication and publication.doc_kind == 'international' %}selected{% endif %}>Международная печать</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Год публикации</label>
+                        <input type="number" name="pub_year" class="form-input" min="1900" max="2030" value="{{ publication.pub_year or '' }}" placeholder="2024">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Язык документа</label>
+                        <select name="language" class="form-select">
+                            <option value="ru" {% if not publication or publication.language == 'ru' %}selected{% endif %}>Русский</option>
+                            <option value="en" {% if publication and publication.language == 'en' %}selected{% endif %}>Английский</option>
+                            <option value="de" {% if publication and publication.language == 'de' %}selected{% endif %}>Немецкий</option>
+                            <option value="fr" {% if publication and publication.language == 'fr' %}selected{% endif %}>Французский</option>
+                            <option value="other" {% if publication and publication.language == 'other' %}selected{% endif %}>Другой</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Всего страниц</label>
+                        <input type="number" name="pages_total" class="form-input" min="1" value="{{ publication.pages_total or '' }}" placeholder="150">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Страницы (диапазон)</label>
+                        <input type="text" name="pages_range" class="form-input" placeholder="напр. 123-145" value="{{ publication.pages_range or '' }}">
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">2</span>
+                        Авторы
+                    </h2>
+                </div>
+                
+                <div class="collective-author-block">
+                    <label class="form-label">Коллективный автор</label>
+                    <input type="text" name="collective_author" class="form-input" placeholder="Например: Институт математики СО РАН" value="{{ publication.collective_author or '' }}">
+                    <span class="form-help">Если указан коллективный автор, индивидуальные авторы не учитываются</span>
+                </div>
+
+                <div class="authors-list" id="authorsList">
+                    {% if publication and publication.authors %}
+                        {% for author in publication.authors %}
+                        <div class="author-card" data-index="{{ loop.index0 }}">
+                            <div class="author-card-header">
+                                <span class="author-number">Автор {{ loop.index }}</span>
+                                <button type="button" class="btn btn-icon btn-danger remove-author" onclick="removeAuthor(this)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="author-fields">
+                                <div class="form-row form-row-3">
+                                    <div class="form-group">
+                                        <label class="form-label">Фамилия <span class="required">*</span></label>
+                                        <input type="text" name="author_last_name_{{ loop.index0 }}" class="form-input author-last-name" value="{{ author.last_name }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Имя</label>
+                                        <input type="text" name="author_first_name_{{ loop.index0 }}" class="form-input" value="{{ author.first_name }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Отчество</label>
+                                        <input type="text" name="author_middle_name_{{ loop.index0 }}" class="form-input" value="{{ author.middle_name }}">
+                                    </div>
+                                </div>
+                                <div class="form-row form-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label">ORCID</label>
+                                        <input type="text" name="author_orcid_{{ loop.index0 }}" class="form-input" placeholder="0000-0000-0000-0000" value="{{ author.orcid or '' }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">E-mail</label>
+                                        <input type="email" name="author_email_{{ loop.index0 }}" class="form-input" value="{{ author.email or '' }}">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Организация</label>
+                                    <input type="text" name="author_organization_{{ loop.index0 }}" class="form-input" value="{{ author.organization or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                
+                <input type="hidden" name="author_count" id="authorCount" value="{% if publication and publication.authors %}{{ publication.authors|length }}{% else %}0{% endif %}">
+                
+                <button type="button" class="btn btn-secondary" onclick="addAuthor()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Добавить автора
+                </button>
+            </section>
+
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">3</span>
+                        Название документа
+                    </h2>
+                </div>
+                <div class="form-group" id="articleTitleGroup">
+                    <label class="form-label" id="articleTitleLabel">Название статьи <span class="required">*</span></label>
+                    <input type="text" name="title_article" id="titleArticle" class="form-input" value="{{ publication.title_article or '' }}" placeholder="Введите название статьи, тезисов или главы">
+                    <span class="form-error" id="titleArticleError"></span>
+                </div>
+                <div class="form-group" id="sourceTitleGroup">
+                    <label class="form-label">Название источника</label>
+                    <input type="text" name="source_title" class="form-input" value="{{ publication.source_title or '' }}" placeholder="Название журнала, книги, сборника...">
+                </div>
+                <div class="form-group" id="mainTitleGroup" style="display: none;">
+                    <label class="form-label" id="mainTitleLabel">Основное название <span class="required">*</span></label>
+                    <input type="text" name="title" id="titleMain" class="form-input" value="{{ publication.title or '' }}" placeholder="Введите название документа">
+                    <span class="form-error" id="titleMainError"></span>
+                </div>
+            </section>
+
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">4</span>
+                        Выходные данные
+                    </h2>
+                </div>
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Место издания</label>
+                        <input type="text" name="pub_place" class="form-input" placeholder="Москва, Санкт-Петербург..." value="{{ publication.pub_place or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Издательство</label>
+                        <input type="text" name="publisher" class="form-input" value="{{ publication.publisher or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Том</label>
+                        <input type="text" name="volume" class="form-input" value="{{ publication.volume or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Выпуск</label>
+                        <input type="text" name="issue" class="form-input" value="{{ publication.issue or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Номер</label>
+                        <input type="text" name="number" class="form-input" value="{{ publication.number or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Название серии</label>
+                        <input type="text" name="series_title" class="form-input" value="{{ publication.series_title or '' }}">
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">5</span>
+                        Идентификаторы и классификация
+                    </h2>
+                </div>
+                <div class="form-grid form-grid-3">
+                    <div class="form-group">
+                        <label class="form-label">DOI</label>
+                        <input type="text" name="doi" class="form-input" placeholder="10.1234/example" value="{{ publication.doi or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">URL</label>
+                        <input type="url" name="url" class="form-input" value="{{ publication.url or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">ISBN</label>
+                        <input type="text" name="isbn" class="form-input" value="{{ publication.isbn or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">ISSN</label>
+                        <input type="text" name="issn" class="form-input" value="{{ publication.issn or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">УДК</label>
+                        <input type="text" name="udc" class="form-input" value="{{ publication.udc or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">ББК</label>
+                        <input type="text" name="bbk" class="form-input" value="{{ publication.bbk or '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ключевые слова</label>
+                    <input type="text" name="keywords" class="form-input" placeholder="Через запятую: квантовая механика, оптимизация, алгоритмы" value="{{ publication.keywords or '' }}">
+                </div>
+            </section>
+
+            <section class="form-section">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span class="section-number">6</span>
+                        Дополнительные сведения
+                    </h2>
+                </div>
+                <div class="form-grid form-grid-3">
+                    <div class="form-group">
+                        <label class="form-label">Код научной специальности</label>
+                        <input type="text" name="spec_code" class="form-input" value="{{ publication.spec_code or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Направление исследования</label>
+                        <input type="text" name="research_area" class="form-input" value="{{ publication.research_area or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Внутренняя классификация</label>
+                        <input type="text" name="internal_class" class="form-input" value="{{ publication.internal_class or '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Аннотация</label>
+                    <textarea name="annotation" class="form-textarea" rows="4" placeholder="Краткое описание содержания публикации">{{ publication.annotation or '' }}</textarea>
+                </div>
+            </section>
+        </div>
+
+        <div class="form-actions-fixed">
+            <a href="{{ url_for('journal') }}" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Отмена
+            </a>
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                {% if publication %}Сохранить изменения{% else %}Создать запись{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let authorIndex = {% if publication and publication.authors %}{{ publication.authors|length }}{% else %}0{% endif %};
+
+function addAuthor() {
+    const container = document.getElementById('authorsList');
+    const countInput = document.getElementById('authorCount');
+    const currentCount = parseInt(countInput.value) || 0;
+    const newIndex = currentCount;
+    
+    const card = document.createElement('div');
+    card.className = 'author-card fade-in';
+    card.dataset.index = newIndex;
+    card.innerHTML = `
+        <div class="author-card-header">
+            <span class="author-number">Автор ${newIndex + 1}</span>
+            <button type="button" class="btn btn-icon btn-danger remove-author" onclick="removeAuthor(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="author-fields">
+            <div class="form-row form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Фамилия <span class="required">*</span></label>
+                    <input type="text" name="author_last_name_${newIndex}" class="form-input author-last-name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Имя</label>
+                    <input type="text" name="author_first_name_${newIndex}" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Отчество</label>
+                    <input type="text" name="author_middle_name_${newIndex}" class="form-input">
+                </div>
+            </div>
+            <div class="form-row form-row-2">
+                <div class="form-group">
+                    <label class="form-label">ORCID</label>
+                    <input type="text" name="author_orcid_${newIndex}" class="form-input" placeholder="0000-0000-0000-0000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" name="author_email_${newIndex}" class="form-input">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Организация</label>
+                <input type="text" name="author_organization_${newIndex}" class="form-input">
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+    countInput.value = newIndex + 1;
+    renumberAuthors();
+}
+
+function removeAuthor(btn) {
+    const card = btn.closest('.author-card');
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(-20px)';
+    setTimeout(() => {
+        card.remove();
+        renumberAuthors();
+        document.getElementById('authorCount').value = document.querySelectorAll('.author-card').length;
+    }, 200);
+}
+
+function renumberAuthors() {
+    document.querySelectorAll('.author-card').forEach((card, i) => {
+        card.querySelector('.author-number').textContent = `Автор ${i + 1}`;
+    });
+}
+
+function updateTitleFields() {
+    const docType = document.getElementById('docTypeSelect').value;
+    const isArticleType = ['article', 'thesis', 'chapter'].includes(docType);
+    
+    const articleGroup = document.getElementById('articleTitleGroup');
+    const sourceGroup = document.getElementById('sourceTitleGroup');
+    const mainGroup = document.getElementById('mainTitleGroup');
+    const articleLabel = document.getElementById('articleTitleLabel');
+    
+    if (isArticleType) {
+        articleGroup.style.display = 'block';
+        sourceGroup.style.display = 'block';
+        mainGroup.style.display = 'none';
+        
+        const labels = {
+            'article': 'Название статьи',
+            'thesis': 'Название тезисов',
+            'chapter': 'Название главы'
+        };
+        articleLabel.innerHTML = `${labels[docType] || 'Название'} <span class="required">*</span>`;
+    } else {
+        articleGroup.style.display = 'none';
+        sourceGroup.style.display = 'none';
+        mainGroup.style.display = 'block';
+    }
+}
+
+document.getElementById('docTypeSelect')?.addEventListener('change', updateTitleFields);
+updateTitleFields();
+
+function showError(elementId, message) {
+    const el = document.getElementById(elementId);
+    if (el) {
+        el.textContent = message;
+        el.classList.add('show');
+    }
+}
+
+function clearErrors() {
+    document.querySelectorAll('.form-error').forEach(el => {
+        el.textContent = '';
+        el.classList.remove('show');
+    });
+    document.querySelectorAll('.form-input.error, .form-select.error').forEach(el => {
+        el.classList.remove('error');
+    });
+}
+
+function setFieldError(inputId) {
+    const el = document.getElementById(inputId);
+    if (el) {
+        el.classList.add('error');
+    }
+}
+
+document.getElementById('recordForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    clearErrors();
+    
+    let isValid = true;
+    const docType = document.getElementById('docTypeSelect').value;
+    const isArticleType = ['article', 'thesis', 'chapter'].includes(docType);
+    
+    if (!docType) {
+        showError('docTypeError', 'Выберите тип документа');
+        setFieldError('docTypeSelect');
+        isValid = false;
+    }
+    
+    if (isArticleType) {
+        const titleArticle = document.getElementById('titleArticle');
+        if (!titleArticle.value.trim()) {
+            showError('titleArticleError', 'Введите название статьи/тезисов');
+            titleArticle.classList.add('error');
+            isValid = false;
+        }
+    } else {
+        const titleMain = document.getElementById('titleMain');
+        if (!titleMain.value.trim()) {
+            showError('titleMainError', 'Введите название документа');
+            titleMain.classList.add('error');
+            isValid = false;
+        }
+    }
+    
+    if (isValid) {
+        this.submit();
+    } else {
+        const firstError = document.querySelector('.form-input.error, .form-select.error');
+        if (firstError) {
+            firstError.focus();
+            firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.classList.add('shake');
+        setTimeout(() => submitBtn.classList.remove('shake'), 500);
+    }
+});
+</script>
+{% endblock %}

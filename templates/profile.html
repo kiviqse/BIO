@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Мой профиль</h1>
+    </div>
+
+    <div class="profile-container">
+        <aside class="profile-sidebar">
+            <div class="profile-card">
+                <div class="profile-avatar-lg">
+                    {{ (user.full_name or user.username)[0]|upper }}
+                </div>
+                <h2 class="profile-name">{{ user.full_name or user.username }}</h2>
+                <p class="profile-login">@{{ user.username }}</p>
+                
+                <div class="profile-details">
+                    {% if user.department %}
+                    <div class="profile-detail">
+                        <span class="detail-label">Отдел</span>
+                        <span class="detail-value">{{ user.department }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="profile-detail">
+                        <span class="detail-label">Email</span>
+                        <span class="detail-value">{{ user.email }}</span>
+                    </div>
+                    
+                    <div class="profile-detail">
+                        <span class="detail-label">Последний вход</span>
+                        <span class="detail-value">{{ user.last_login.strftime('%d.%m.%Y %H:%M') if user.last_login else 'Никогда' }}</span>
+                    </div>
+                </div>
+                
+                <div class="profile-badge">
+                    {% if user.is_admin() %}
+                    <span class="badge-admin">
+                        <i data-lucide="shield"></i>
+                        Администратор
+                    </span>
+                    {% else %}
+                    <span class="badge-user">
+                        <i data-lucide="user"></i>
+                        Пользователь
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </aside>
+
+        <main class="profile-content">
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div class="stat-box-icon blue">
+                        <i data-lucide="library"></i>
+                    </div>
+                    <div class="stat-box-data">
+                        <span class="stat-box-number">{{ total_count }}</span>
+                        <span class="stat-box-text">Всего публикаций</span>
+                    </div>
+                </div>
+                
+                <div class="stat-box">
+                    <div class="stat-box-icon green">
+                        <i data-lucide="calendar"></i>
+                    </div>
+                    <div class="stat-box-data">
+                        <span class="stat-box-number">{{ year_count }}</span>
+                        <span class="stat-box-text">За {{ year }} год</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h3>
+                        <i data-lucide="file-text"></i>
+                        Мои публикации
+                    </h3>
+                    <a href="{{ url_for('new_record') }}" class="btn btn-primary">
+                        <i data-lucide="plus"></i>
+                        Добавить публикацию
+                    </a>
+                </div>
+                
+                <div class="content-card-body">
+                    {% if publications %}
+                    <div class="pub-list">
+                        {% for pub in publications %}
+                        <a href="{{ url_for('view_record', id=pub.id) }}" class="pub-item">
+                            <div class="pub-meta">
+                                <span class="pub-type">{{ pub.get_doc_type_display() }}</span>
+                                <span class="pub-year">{{ pub.pub_year }}</span>
+                            </div>
+                            <h4 class="pub-title">{{ pub.title_article or pub.title }}</h4>
+                            <p class="pub-authors">{{ pub.get_authors_display() }}</p>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i data-lucide="file-plus"></i>
+                        <p>У вас пока нет публикаций</p>
+                        <a href="{{ url_for('new_record') }}" class="btn btn-primary">Добавить первую публикацию</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}
